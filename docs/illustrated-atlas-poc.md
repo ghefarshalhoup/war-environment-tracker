@@ -114,15 +114,7 @@ npm run test:e2e                             # 22 browser tests against the real
 
 ## 6. Screenshots
 
-| | |
-|---|---|
-| Neutral | ![](screenshots/atlas-poc/1-neutral-desktop.png) |
-| Air, March–August | ![](screenshots/atlas-poc/2-air-season-desktop.png) |
-| Air, April | ![](screenshots/atlas-poc/3-air-april-desktop.png) |
-| Air scroll open, Evidence | ![](screenshots/atlas-poc/4-air-april-scroll-open-desktop.png) |
-| Air scroll open, Legend | ![](screenshots/atlas-poc/5-air-april-legend-desktop.png) |
-| 1100 px wide | ![](screenshots/atlas-poc/6-air-april-1100.png) |
-| Mobile | ![](screenshots/atlas-poc/7-air-april-mobile.png) |
+The screenshots of this first version were replaced when the atlas changed. Current ones are in [screenshots/atlas-poc](screenshots/atlas-poc/).
 
 ## 7. Limits and open points
 

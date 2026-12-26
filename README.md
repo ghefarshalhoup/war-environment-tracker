@@ -1,77 +1,89 @@
 # The Last Trend Bender
 
-*Environmental fingerprints of war, seen from space.* (Repository: war-environment-tracker.)
+**An atlas of the environmental traces of war in Ukraine, built on NASA satellite data. Pick a place, open a variable, and see whether a change is a real trend, a sudden shock or just noise.**
 
-A NASA Earth-observation hackathon project investigating how armed conflicts change environmental indicators before and during war.
+[![Tests](https://github.com/ghefarshalhoup/war-environment-tracker/actions/workflows/tests.yml/badge.svg)](https://github.com/ghefarshalhoup/war-environment-tracker/actions/workflows/tests.yml)
 
-## First case: Ukraine (2022)
-- **Replicate:** A published NO₂ before/after comparison.
-- **Contrast:** Compare trends with a candidate reference area and, if feasible, satellite fire detections.
-- **Explain:** Clearly distinguish observed changes from possible conflict-related causes.
+**[Open the live atlas →](https://ghefarshalhoup.github.io/war-environment-tracker/#/atlas)**
 
-## Team
-- **Husam — data core:** Data acquisition, preprocessing, analysis, reproducible charts.
-- **G — coordination and presentation:** Repository organization, research documentation, integration, storytelling, and demo.
+![The atlas: an illustrated map of Ukraine with places to choose and four groups of variables](docs/screenshots/atlas-poc/1-choose-place-desktop.png)
 
-## Project layout
-- `data/` — local raw/processed datasets; large files are intentionally excluded from Git
-- `src/` — reusable Python analysis, statistical rigor, and processing modules (`no2_pipeline.py`, `fire_pipeline.py`, `fire_analysis.py`, `weather_power_pipeline.py`, `stats_rigor.py`, `four_elements_analysis.py`, `build_web_bundle.py`)
-- `web/` — zero-backend interactive 4-Elements Trend Observatory (`index.html`, `app.css`, `app.js`, `data/ukraine_4elements_bundle.json`)
-- `reports/` — reproducible validated CSV, strict JSON, and figure artifacts
-- `docs/` — study specification, methods, findings, and schemas
-- `backend/` — read-only FastAPI service (Milestone 1)
+Built by a team of two for the NASA Space Apps Challenge 2026.
 
-## Full 4-Elements Kyiv & Ukraine Observatory
-Beyond the Milestone 1 NO₂ replication, the 4-Elements workflow fuses **Air** (`OMNO2d v004` + MERRA-2 wind/cloud), **Fire** (`FIRMS VIIRS S-NPP` `type0` vegetation vs `type2` industrial + FAO-56 PET), **Water** (`PRECTOTCORR`, Vapor Pressure Deficit, `P - PET`), and **Earth** (`GWETTOP`/`GWETROOT`, `Ts - T2m`, albedo) across 8 aligned regions (`2015–2022`).
+## What we found
 
-```bash
-# 1. Fetch & cache live NASA POWER MERRA-2/CERES data (only needed if data/raw/nasa_power is empty)
-python -m src.weather_power_pipeline --fetch
+Did the 2022 invasion leave a mark that satellites can see? NO₂, a gas that comes mostly from traffic, industry and power plants, fell sharply in the cities under attack:
 
-# 2. Run 4-Elements statistical integration & charts
-python -m src.four_elements_analysis
+| City | NO₂ in March to August 2022, against 2015 to 2019 |
+|---|---:|
+| Kharkiv | −29% |
+| Kyiv | −28% |
+| Kraków, Poland (for comparison) | −11% |
+| Prague, Czechia (for comparison) | −7.5% |
 
-# 3. Compile interactive observatory JSON bundle & launch UI
-python -m src.build_web_bundle
-python3 -m http.server 8080 --directory web
-```
-See [docs/four-elements-methods.md](docs/four-elements-methods.md), [docs/four-elements-findings.md](docs/four-elements-findings.md), and [docs/four-elements-results-schema.md](docs/four-elements-results-schema.md).
+That is a **shock, not a trend**. Across 368 trend tests, the only place with a significant long-term trend is Prague, where NO₂ was already falling before the war.
 
-## First milestone
-Reproduce one credible NO₂ comparison using matched calendar months before/during the 2022 invasion, with dataset provenance, then evaluate reference-region differences.
+The data shows when and where the air changed. It can't prove that the war was the cause.
 
-## Getting started
+## The decision that shaped it
+
+**"Too little data" is a result.** A dramatic map would have been easy to make. Instead, every card gives a plain verdict: significant, not significant, or too little data. Fires, for example, have only four comparable seasons, so the atlas refuses to call a trend.
+
+With 368 tests, some would look significant by pure luck, so the results are corrected for that. The trade-off is that a small real change could be missed.
+
+![Two cards side by side: no significant NO₂ trend in southern Ukraine, a significant fall in Prague](docs/screenshots/atlas-poc/6-no2-prague-desktop.png)
+
+## What you can explore
+
+- Seven places in Ukraine, with Kraków and Prague for comparison
+- 25 variables in four groups: air, fire, water and earth
+- The full record from 2015 to 2022, or only the years before the invasion
+- The definition, source, test and limits on the back of every card
+
+## Run it
+
+You need Python 3.11 and Node 20.19 or newer.
+
 ```bash
 python -m venv .venv
-# On Windows: .venv\Scripts\activate
-# On macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r backend/requirements.txt
+uvicorn backend.main:app --port 8000
 ```
 
-## Backend API
-```bash
-pip install -r backend/requirements-dev.txt
-uvicorn backend.main:app --reload --port 8000
-```
-See [docs/backend-api.md](docs/backend-api.md) for configuration, endpoints and the frontend handoff.
-
-Data sources: [NASA Giovanni](https://giovanni.gsfc.nasa.gov/) and [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/).
-Reference study: [Ialongo et al. (2023), Scientific Reports](https://www.nature.com/articles/s41598-023-42118-w).
-
-## Illustrated atlas (the submitted tool)
-
-Choose a place and a period, then open NASA variables as cards with a trend verdict. See [frontend/README.md](frontend/README.md) to run it, [docs/decisions.md](docs/decisions.md) for every analysis decision, and [docs/submission/](docs/submission/) for the submission text.
+In a second terminal:
 
 ```bash
-python -m src.trend_results   # regional NO2 monthly series + reports/trend_results.json
+cd frontend
+npm ci
+npm run dev                        # http://127.0.0.1:5173/#/atlas
 ```
 
-## Online version
+To repeat the analysis, run the tests or publish the site, see [docs/running.md](docs/running.md).
 
-**https://ghefarshalhoup.github.io/war-environment-tracker/#/atlas** (GitHub Pages, static).
+## How it works
 
-The atlas only reads precomputed results, so the online version serves a snapshot of the API: `scripts/export_static_api.py` saves every response the app needs as a file, and the app is built with `VITE_STATIC_API=1` to read those files. The FastAPI service in `backend/` produces the same responses. To republish after a change: `bash scripts/deploy_pages.sh`.
+```mermaid
+flowchart LR
+    N["NASA data<br/>OMI, VIIRS, POWER"] --> P["Python analysis<br/>src/"]
+    P --> R["Result files<br/>reports/"]
+    R --> A["FastAPI<br/>backend/"]
+    A --> F["React atlas<br/>frontend/"]
+```
+
+Nothing is calculated in the browser, so every number on screen can be traced to a file in this repository. Each choice in the analysis is written down in the [decisions log](docs/decisions.md).
+
+## Team
+
+- **[Ghefar Shalhoup](https://github.com/ghefarshalhoup):** study design, product decisions, the atlas and its story.
+- **[Husam](https://github.com/HosamSh1408):** the data core, from NASA downloads to statistics and the data behind the API.
 
 ## Use of AI
 
-Parts of this repository were written with AI assistance: Claude (Anthropic, via Claude Code) for most of the frontend, parts of the backend and analysis scripts, tests and documentation; Codex / ChatGPT (OpenAI) for review and audits. Commits written with Claude carry a `Co-Authored-By: Claude` trailer. One image is AI-generated: the painted base map of the atlas (`frontend/src/features/atlas/assets/painted-base.webp`). It shows a visible "AI-generated illustration" mark and is warped onto the true projection (see `docs/base-map.md`); all study boxes and pins are drawn from true coordinates. No other images, video or audio are AI-generated, and all charts come from the result files.
+Claude wrote most of the frontend, and parts of the backend, analysis, tests and documentation. Codex and ChatGPT were used for review and audits. Commits written with Claude say so.
+
+The painted map is AI-generated and marked as such in the app. It is fitted to the true border, and every place is drawn from real coordinates ([how](docs/base-map.md)). All charts come from the result files.
+
+## Sources
+
+[NASA Giovanni](https://giovanni.gsfc.nasa.gov/) (OMI NO₂), [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) (VIIRS fires), [NASA POWER](https://power.larc.nasa.gov/) (weather and soil). The study began by repeating [Ialongo et al. (2023)](https://www.nature.com/articles/s41598-023-42118-w).
