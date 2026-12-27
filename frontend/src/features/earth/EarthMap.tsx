@@ -2,7 +2,7 @@ import maplibregl, { type GeoJSONSource, type Map as MapLibreMap, type Marker } 
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useEffect, useRef, useState } from 'react'
 import { placeLabelParts, type PlaceFeature } from '../investigate/catalog'
-import { EARTH_HOME, earthStyle, MAP_MAX_ZOOM, MAP_MIN_ZOOM, UKRAINE_BOUNDS, UKRAINE_PIN } from './earthStyle'
+import { EARTH_HOME, earthStyle, fitZoom, MAP_MAX_ZOOM, MAP_MIN_ZOOM, UKRAINE_BOUNDS, UKRAINE_PIN } from './earthStyle'
 import styles from './EarthMap.module.css'
 
 /** Screen space covered by the evidence workspace, so the camera can keep the place in the free area. */
@@ -202,11 +202,14 @@ export function EarthMap({ view, places, placeId, insets, onOpenCase, onSelectPl
   // Camera: where it rests follows the page's state. Moving the map by hand never changes that state.
   const insetsRef = useRef(insets)
   insetsRef.current = insets
+  const lastInsets = useRef(insets)
   const firstCamera = useRef(true)
   useEffect(() => {
     const map = mapRef.current
     if (!ready || !map) return
     spin.current.allowed = view === 'earth'
+    // This flight already makes room for the cards, so the sideways slide below must not cut it short.
+    lastInsets.current = insetsRef.current
     if (firstCamera.current) {
       firstCamera.current = false
       if (view === 'earth') return // Already at home from the constructor.
@@ -234,19 +237,11 @@ export function EarthMap({ view, places, placeId, insets, onOpenCase, onSelectPl
     const freeW = c.clientWidth - pad.left
     const freeH = c.clientHeight - pad.bottom - NAV_SPACE
     const edge = Math.round(Math.min(freeW, freeH) * (place ? 0.22 : 0.08))
-    const camera = map.cameraForBounds(
-      [
-        [w, s],
-        [e, n],
-      ],
-      { padding: { left: pad.left + edge, right: edge, top: NAV_SPACE + edge, bottom: pad.bottom + edge }, maxZoom: PLACE_MAX_ZOOM },
-    )
-    if (camera?.zoom === undefined) return
-    go({ center: [(w + e) / 2, (s + n) / 2], zoom: camera.zoom }, place ? 2200 : 3200, { ...pad, top: NAV_SPACE })
+    const zoom = Math.min(fitZoom([w, s, e, n], freeW - 2 * edge, freeH - 2 * edge), PLACE_MAX_ZOOM)
+    go({ center: [(w + e) / 2, (s + n) / 2], zoom }, place ? 2200 : 3200, { ...pad, top: NAV_SPACE })
   }, [ready, view, placeId, places])
 
   // Opening or closing the cards only slides the camera sideways: same place, same zoom.
-  const lastInsets = useRef(insets)
   useEffect(() => {
     const map = mapRef.current
     if (!ready || !map) return

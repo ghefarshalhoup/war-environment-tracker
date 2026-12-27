@@ -56,18 +56,15 @@ export default function EarthPage() {
   const [compare, setCompare] = useState<string[]>([])
   const [metrics, setMetrics] = useState<string[]>([])
   const [explored, setExplored] = useState(false)
-  const [insets, setInsets] = useState<Insets>({ left: 0, bottom: 0 })
-
+  const [windowSize, setWindowSize] = useState(() => `${window.innerWidth}x${window.innerHeight}`)
   useEffect(() => {
-    const update = () =>
-      setInsets((old) => {
-        const next = measure(investigating, expanded)
-        return old.left === next.left && old.bottom === next.bottom ? old : next
-      })
-    update()
-    window.addEventListener('resize', update)
-    return () => window.removeEventListener('resize', update)
-  }, [investigating, expanded])
+    const onResize = () => setWindowSize(`${window.innerWidth}x${window.innerHeight}`)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+  // Worked out while rendering, not afterwards: the camera must never fly to a new place with the old card sizes.
+  // measure() reads the window itself, so windowSize is listed only to measure again after a resize.
+  const insets = useMemo<Insets>(() => measure(investigating, expanded), [investigating, expanded, windowSize])
 
   const data = state.status === 'success' ? state.data : null
   const places = useMemo<PlaceFeature[]>(() => {

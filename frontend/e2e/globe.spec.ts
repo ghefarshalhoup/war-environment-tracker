@@ -49,6 +49,25 @@ test('compare a front region with Prague: the test and the 2022 change stay apar
   await expect(page.getByTestId('cards')).toHaveCount(0)
 })
 
+test('every way back from the expanded cards keeps the globe alive', async ({ page }) => {
+  await openEastFront(page)
+  const investigateAndExpand = async () => {
+    await page.getByTestId('investigate').click()
+    await page.getByTestId('expand-evidence').click()
+  }
+  await investigateAndExpand()
+  await page.getByTestId('nav-ukraine').click()
+  await expect(page.getByTestId('cards')).toHaveCount(0)
+  await page.getByTestId('place-kyiv_no2_box').click()
+  await investigateAndExpand()
+  // A new place with the cards still open.
+  await page.getByTestId('place-kharkiv_city').click()
+  await expect(page.getByTestId('cards')).toHaveAttribute('aria-label', 'Evidence for Kharkiv city')
+  await page.getByTestId('nav-earth').click()
+  await expect(page.getByTestId('go-ukraine')).toBeVisible()
+  await expect(page.getByTestId('case-pin')).toBeVisible()
+})
+
 test('hovering reads every place; dragging zooms and Full record returns', async ({ page }) => {
   await openEastFront(page)
   await page.getByTestId('compare-kyiv_no2_box').click()

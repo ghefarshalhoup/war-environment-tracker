@@ -146,3 +146,17 @@ export const earthStyle: StyleSpecification = {
     },
   ],
 }
+
+/** World height, 0 at the top to 1 at the bottom, in the web map projection. */
+const worldY = (lat: number) => (1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2
+const WORLD_PX_AT_ZOOM_0 = 512
+
+/**
+ * The zoom at which a box fills a free area of the screen.
+ * Not the map's own cameraForBounds: that one counts the padding of the last view a second time, and fails when the two leave no room.
+ */
+export function fitZoom([west, south, east, north]: [number, number, number, number], width: number, height: number): number {
+  const w = ((east - west) / 360) * WORLD_PX_AT_ZOOM_0
+  const h = (worldY(south) - worldY(north)) * WORLD_PX_AT_ZOOM_0
+  return Math.max(MAP_MIN_ZOOM, Math.log2(Math.min(Math.max(width, 40) / w, Math.max(height, 40) / h)))
+}
