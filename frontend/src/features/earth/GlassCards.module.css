@@ -105,11 +105,19 @@
 .inline { padding: 0; border: 0; background: none; color: #155f93; text-decoration: underline; cursor: pointer; font-size: inherit; }
 
 .meta { flex: none; font-size: 12px; color: var(--ink-3); }
-.verdicts { flex: none; display: grid; gap: 1px; margin: 4px 0 2px; font-size: 12.5px; }
-.verdicts li { display: grid; grid-template-columns: 14px minmax(0, 10rem) 1fr; align-items: center; gap: 8px; }
-.vPlace { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
-.vText { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.verdicts li[data-verdict='significant'] .vText { color: #155f93; font-weight: 600; }
+.change { flex: none; margin: 0 0 2px; font-size: 12px; color: var(--ink-3); }
+.change strong { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* One row per place. Only the headings may wrap. */
+.verdicts { flex: none; width: 100%; border-collapse: collapse; margin: 4px 0 2px; font-size: 12.5px; }
+.verdicts th, .verdicts td { padding: 1px 12px 1px 0; text-align: left; font-weight: 400; white-space: nowrap; }
+.verdicts tr > :last-child { padding-right: 0; }
+.verdicts thead th { font-size: 11px; color: var(--ink-3); vertical-align: bottom; white-space: normal; }
+.verdicts tbody th { color: var(--ink); }
+.verdicts .swatch { margin-right: 8px; vertical-align: middle; }
+.vText { color: var(--ink-2); }
+.vChange { color: var(--ink); font-variant-numeric: tabular-nums; }
+.verdicts tr[data-verdict='significant'] .vText { color: #155f93; font-weight: 600; }
 
 .def { font-size: 12px; line-height: 1.45; color: var(--ink-2); }
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin: 0; font-size: 12px; }
@@ -154,5 +162,7 @@
   .column[data-expanded='true'] .card,
   .column[data-expanded='true'] .inner,
   .column[data-expanded='true'] .front { height: auto; }
-  .place { display: none; }
+  .head { flex-wrap: wrap; }
+  .place { padding-left: 2px; }
+  .detail { display: none; }
 }

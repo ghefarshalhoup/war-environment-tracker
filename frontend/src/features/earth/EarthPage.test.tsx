@@ -40,6 +40,14 @@ describe('the Earth view', () => {
     expect(screen.queryByText(/Before the invasion/)).not.toBeInTheDocument()
   })
 
+  it('leads to Ukraine even when the pin has turned out of sight', async () => {
+    const user = userEvent.setup()
+    render(<EarthPage />)
+    await user.click(screen.getByTestId('go-ukraine'))
+    expect(screen.getByTestId('map')).toHaveAttribute('data-view', 'case')
+    expect(screen.queryByTestId('go-ukraine')).not.toBeInTheDocument()
+  })
+
   it('goes Earth, Ukraine, Kyiv, Investigate: the cards open and the camera is told to make room', async () => {
     const user = userEvent.setup()
     render(<EarthPage />)
@@ -57,6 +65,11 @@ describe('the Earth view', () => {
     const card = within(cards).getByTestId('card-no2_mean_molec_cm2')
     expect(await within(card).findByTestId('card-verdict')).toBeInTheDocument()
     expect(within(card).getByTestId('card-back')).toHaveTextContent('Tested on the full record')
+    // The 2022 change stands beside the verdict and says that it is not a test.
+    expect(within(card).getByRole('heading', { name: 'NO₂' })).toBeInTheDocument()
+    expect(within(card).getByTestId('card-change')).toHaveTextContent(/Mar–Aug 2022: −\d+\.\d% vs 2015–2019 \(a description, not a test\)/)
+    expect(card).toHaveTextContent('Invasion, 24 Feb 2022')
+    expect(within(card).getByTestId('trend-key')).toHaveTextContent(/^trend, (not )?significant$/)
     expect(Number(screen.getByTestId('map').getAttribute('data-left'))).toBeGreaterThan(0)
 
     await user.click(screen.getByTestId('investigate'))
@@ -109,6 +122,7 @@ describe('the Earth view', () => {
     const verdicts = within(card).getByTestId('card-verdicts')
     expect(verdicts).toHaveTextContent('Kyiv')
     expect(verdicts).toHaveTextContent('Kraków')
+    expect(within(verdicts).getByRole('columnheader', { name: 'Mar–Aug 2022 vs 2015–2019' })).toBeInTheDocument()
 
     await user.click(screen.getByTestId('expand-evidence'))
     expect(screen.getByTestId('expand-evidence')).toHaveTextContent('Expand evidence')

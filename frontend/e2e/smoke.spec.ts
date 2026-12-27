@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 async function open(page: Page) {
-  await page.goto('/')
+  await page.goto('/#/map')
   await expect(page.getByTestId('ukraine-map')).toBeVisible()
 }
 async function selectAirAndExplore(page: Page) {
@@ -139,6 +139,9 @@ test('April inspector: 8 of 30 days, label on the Kyiv box follows the month, se
   await open(page)
   await selectAirAndExplore(page)
   await expect(page.locator('.leaflet-tooltip')).toContainText('March–August 2022: −28.0%')
+  // Wait for the flight to Kyiv to end: the boundary moves with the map until then.
+  const pathX = async () => (await page.locator('.leaflet-overlay-pane path').boundingBox())!.x
+  await expect.poll(async () => { const x = await pathX(); await page.waitForTimeout(250); return Math.abs((await pathX()) - x) }).toBeLessThan(0.5)
   const pathBefore = await page.locator('.leaflet-overlay-pane path').boundingBox()
   await page.getByTestId('month-4').focus()
   await page.keyboard.press('Enter')
@@ -213,10 +216,12 @@ test('study request failure: error and retry, never invented results; catalog fa
 })
 
 test('catalog failure shows a retryable error', async ({ page }) => {
-  let failures = 0
-  await page.route('**/api/cases', (route) => (failures++ < 1 ? route.abort('connectionrefused') : route.continue()))
-  await page.goto('/')
+  // A switch, not a count: React asks twice in development, and the second answer is the one that shows.
+  let down = true
+  await page.route('**/api/cases', (route) => (down ? route.abort('connectionrefused') : route.continue()))
+  await page.goto('/#/map')
   await expect(page.getByRole('alert')).toContainText('could not be reached')
+  down = false
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.getByTestId('ukraine-map')).toBeVisible()
 })
@@ -230,7 +235,7 @@ test('supplementary figures: only returned charts; graceful when none or when an
   const empty = await context.newPage()
   await empty.route(/tile\.openstreetmap\.org|arcgisonline\.com/, (r) => r.fulfill({ status: 204 }))
   await serveModifiedStudy(empty, (body) => { body.charts = [] })
-  await empty.goto('/')
+  await empty.goto('/#/map')
   await selectAirAndExplore(empty)
   await empty.getByRole('button', { name: /^Supplementary figures/ }).click()
   await expect(empty.getByTestId('figures-empty')).toBeVisible()
@@ -238,7 +243,7 @@ test('supplementary figures: only returned charts; graceful when none or when an
   const broken = await context.newPage()
   await broken.route(/tile\.openstreetmap\.org|arcgisonline\.com/, (r) => r.fulfill({ status: 204 }))
   await broken.route('**/api/air/kyiv/charts/matched_months', (r) => r.fulfill({ status: 404, json: { error: { code: 'chart_unavailable', message: 'gone' } } }))
-  await broken.goto('/')
+  await broken.goto('/#/map')
   await selectAirAndExplore(broken)
   await broken.getByRole('button', { name: /^Supplementary figures/ }).click()
   await broken.getByTestId('figures').scrollIntoViewIfNeeded()

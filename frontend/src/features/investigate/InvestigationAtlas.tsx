@@ -271,7 +271,7 @@ export function InvestigationAtlas({ cases, catalog, trends, no2Regional = NO_RE
         </div>
 
         <p className={pageStyles.foot}>
-          Data: NASA OMI (Giovanni), NASA FIRMS VIIRS, NASA POWER (MERRA-2, CERES) · geography: Natural Earth · <a href="#/">Open the tile-map version</a>
+          Data: NASA OMI (Giovanni), NASA FIRMS VIIRS, NASA POWER (MERRA-2, CERES) · geography: Natural Earth · <a href="#/earth">Open the globe</a> · <a href="#/map">Open the tile-map version</a>
         </p>
       </DecorativeFrame>
     </div>

@@ -16,7 +16,6 @@
   display: inline-flex; align-items: center; gap: var(--space-2);
   padding: 0; border: 0; background: none; cursor: pointer;
   color: var(--color-on-night); font-family: var(--font-body); font-size: var(--text-sm); font-weight: 500;
-  transform: translateX(-9px); /* the dot, not the label, sits on the coordinate */
 }
 .casePinDot {
   position: relative; width: 18px; height: 18px; border-radius: 50%;
@@ -42,8 +41,8 @@
   display: inline-flex; align-items: center; gap: 6px;
   padding: 0; border: 0; background: none; cursor: pointer;
   color: var(--color-on-night); font-family: var(--font-body); font-size: var(--text-xs); font-weight: 500;
-  transform: translateX(-6px);
 }
+.place[data-side='left'] { flex-direction: row-reverse; }
 .placeDot { width: 12px; height: 12px; border-radius: 50%; background: #f7e3a6; border: 2px solid rgba(43, 33, 23, 0.85); box-shadow: 0 0 0 1px #f7e3a6; }
 .placeLabel { padding: 2px 8px; border-radius: 999px; background: rgba(8, 12, 24, 0.72); white-space: nowrap; }
 .place:hover .placeLabel, .place:focus-visible .placeLabel { background: rgba(8, 12, 24, 0.95); }
@@ -58,3 +57,9 @@
 .popup :global(.maplibregl-popup-content) strong { display: block; font-size: var(--text-sm); margin-bottom: 2px; }
 .popup :global(.maplibregl-popup-content) p { margin: 0; color: var(--color-ink-muted); }
 .popup :global(.maplibregl-popup-tip) { border-top-color: var(--color-surface); border-bottom-color: var(--color-surface); }
+
+/* A phone has room for the name only. */
+@media (max-width: 860px) {
+  .placeDetail { display: none; }
+  .placeLabel { padding: 1px 6px; font-size: 11px; }
+}

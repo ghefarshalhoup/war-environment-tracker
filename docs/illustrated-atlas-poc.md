@@ -1,6 +1,6 @@
 # Illustrated atlas: proof of concept
 
-Preview route: **`/#/atlas`**. The tile-map explorer at `/` is unchanged.
+Route: **`/#/atlas`**. The front page `/` is now the globe; the first tile-map version is at `/#/map`.
 
 Question tested: *can a painted map of Ukraine carry real evidence convincingly and accurately?*
 Short answer: **not the generated painting itself, but an atlas drawn from real geography in the same style can.** This PoC ships the second.

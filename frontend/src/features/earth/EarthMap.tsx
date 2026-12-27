@@ -1,7 +1,7 @@
 import maplibregl, { type GeoJSONSource, type Map as MapLibreMap, type Marker } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useEffect, useRef, useState } from 'react'
-import { placeLabel, type PlaceFeature } from '../investigate/catalog'
+import { placeLabelParts, type PlaceFeature } from '../investigate/catalog'
 import { EARTH_HOME, earthStyle, MAP_MAX_ZOOM, MAP_MIN_ZOOM, UKRAINE_BOUNDS, UKRAINE_PIN } from './earthStyle'
 import styles from './EarthMap.module.css'
 
@@ -27,6 +27,8 @@ type Bounds = [number, number, number, number]
 /** Degrees of longitude per second while the Earth idles: one turn in four minutes. */
 const SPIN_DEG_PER_S = 1.5
 const IDLE_BEFORE_SPIN_MS = 5000
+/** Phone layout, the same width the stylesheets use. */
+const NARROW = 860
 /** Height of the navigation bar, kept clear when framing a place. It wraps to more lines on a phone. */
 const navSpace = (map: MapLibreMap) => Math.round(map.getContainer().closest('main')?.querySelector('nav')?.getBoundingClientRect().height ?? 60)
 const LAYERS_FOR_CASE = ['river-line', 'ukraine-glow', 'ukraine-line', 'boxes-fill', 'boxes-line']
@@ -152,9 +154,12 @@ export function EarthMap({ view, places, placeId, insets, onOpenCase, onSelectPl
     if (!ready || !map) return
     for (const m of markers.current) m.remove()
     markers.current = []
-    const add = (el: HTMLElement, lngLat: [number, number], anchor: 'center' | 'left') => {
-      markers.current.push(new maplibregl.Marker({ element: el, anchor, opacityWhenCovered: '0' }).setLngLat(lngLat).addTo(map))
+    // The offset puts the middle of the dot, not the edge of the label, on the coordinate.
+    const add = (el: HTMLElement, lngLat: [number, number], side: 'left' | 'right', dotRadius: number) => {
+      const offset: [number, number] = [side === 'left' ? dotRadius : -dotRadius, 0]
+      markers.current.push(new maplibregl.Marker({ element: el, anchor: side === 'left' ? 'right' : 'left', offset, opacityWhenCovered: '0' }).setLngLat(lngLat).addTo(map))
     }
+    const narrow = map.getContainer().clientWidth <= NARROW
     if (view === 'earth') {
       const pin = document.createElement('button')
       pin.type = 'button'
@@ -165,7 +170,7 @@ export function EarthMap({ view, places, placeId, insets, onOpenCase, onSelectPl
         e.stopPropagation()
         latest.current.onOpenCase()
       })
-      add(pin, UKRAINE_PIN, 'left')
+      add(pin, UKRAINE_PIN, 'right', 9)
       return
     }
     for (const place of places) {
@@ -176,13 +181,19 @@ export function EarthMap({ view, places, placeId, insets, onOpenCase, onSelectPl
       el.dataset.selected = String(id === placeId)
       el.dataset.testid = `place-${id}`
       el.setAttribute('aria-pressed', String(id === placeId))
-      el.innerHTML = `<span class="${styles.placeDot}" aria-hidden="true"></span><span class="${styles.placeLabel}"></span>`
-      ;(el.querySelector(`.${styles.placeLabel}`) as HTMLElement).textContent = placeLabel(id)
+      el.innerHTML = `<span class="${styles.placeDot}" aria-hidden="true"></span><span class="${styles.placeLabel}"><span></span><span class="${styles.placeDetail}"></span></span>`
+      const [name, detail] = placeLabelParts(id)
+      const label = el.querySelector(`.${styles.placeLabel}`) as HTMLElement
+      ;(label.firstElementChild as HTMLElement).textContent = name
+      ;(label.lastElementChild as HTMLElement).textContent = detail
       el.addEventListener('click', (e) => {
         e.stopPropagation()
         latest.current.onSelectPlace(id)
       })
-      add(el, [place.properties.center.lon, place.properties.center.lat], 'left')
+      // On a phone this one label would cover the dot of the East front, so it goes on the other side.
+      const side = narrow && id === 'central_interior_cand' ? 'left' : 'right'
+      el.dataset.side = side
+      add(el, [place.properties.center.lon, place.properties.center.lat], side, 6)
     }
   }, [ready, view, places, placeId])
 

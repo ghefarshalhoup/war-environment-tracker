@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useApiResource } from '../../api/useApiResource'
-import { extraSupport, fetchComparisonWeather, fetchNo2Regional, fetchVariableCatalog, hasDataFor, NO2_METRIC, NO_COMPARISON_WEATHER, NO_REGIONAL_NO2, placeLabel, type PlaceFeature } from '../investigate/catalog'
+import { extraSupport, fetchComparisonWeather, fetchNo2Regional, fetchVariableCatalog, hasDataFor, NO2_METRIC, NO_COMPARISON_WEATHER, NO_REGIONAL_NO2, placeLabelParts, type PlaceFeature } from '../investigate/catalog'
 import { fetchTrends, indexTrends, type TrendsPayload } from '../investigate/series'
 import { EarthMap, type Insets } from './EarthMap'
 import styles from './EarthPage.module.css'
@@ -25,6 +25,8 @@ async function loadEarth(signal: AbortSignal) {
   return { catalog, trends, no2Regional, comparisonWeather }
 }
 
+const coarsePointer = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches)
+
 /** Screen space the glass cards take, in the same sizes the stylesheet uses, so the camera can slide the place clear of them. */
 function measure(investigating: boolean, expanded: boolean): Insets {
   if (typeof window === 'undefined' || !investigating) return { left: 0, bottom: 0 }
@@ -37,7 +39,7 @@ function measure(investigating: boolean, expanded: boolean): Insets {
 }
 
 /**
- * `#/earth`: Earth → Ukraine → a place → Investigate.
+ * The front page (also `#/earth`): Earth → Ukraine → a place → Investigate.
  * One map stays behind everything; investigating slides the place to the right and lays glass cards on the left.
  */
 export default function EarthPage() {
@@ -131,8 +133,8 @@ export default function EarthPage() {
   const hint =
     view === 'earth'
       ? explored
-        ? 'Choose the pin on Ukraine.'
-        : 'Drag to turn the Earth. Scroll to zoom. Choose the pin on Ukraine.'
+        ? 'The study is in Ukraine.'
+        : `Drag to turn the Earth. ${coarsePointer() ? 'Pinch' : 'Scroll'} to zoom.`
       : !placeId && state.status !== 'error'
         ? 'Choose a study box.'
         : null
@@ -156,7 +158,10 @@ export default function EarthPage() {
             ) : null}
             {place ? (
               <li>
-                <span aria-current="page">{placeLabel(place.properties.region_id)}</span>
+                <span aria-current="page">
+                  {placeLabelParts(place.properties.region_id)[0]}
+                  <span className={styles.detail}>{placeLabelParts(place.properties.region_id)[1]}</span>
+                </span>
               </li>
             ) : null}
           </ol>
@@ -168,7 +173,10 @@ export default function EarthPage() {
                 return (
                   <button key={id} type="button" className={styles.chip} aria-pressed={slot >= 0} onClick={() => toggleCompare(id)} data-testid={`compare-${id}`}>
                     <span className={styles.chipKey} style={{ background: slot >= 0 ? PLACE_COLORS[slot + 1] : 'transparent' }} aria-hidden="true" />
-                    {placeLabel(id)}
+                    <span>
+                      {placeLabelParts(id)[0]}
+                      <span className={styles.detail}>{placeLabelParts(id)[1]}</span>
+                    </span>
                   </button>
                 )
               })}
@@ -183,7 +191,13 @@ export default function EarthPage() {
         </div>
       </nav>
 
-      {hint ? <p className={styles.hint} data-testid="hint">{hint}</p> : null}
+      {hint ? (
+        <div className={styles.hint} data-testid="hint">
+          <p>{hint}</p>
+          {/* The Earth keeps turning, so the pin can be on the far side: this always leads there. */}
+          {view === 'earth' ? <button type="button" onClick={openCase} data-testid="go-ukraine">Go to Ukraine</button> : null}
+        </div>
+      ) : null}
       {view === 'case' && state.status === 'error' ? (
         <div className={styles.error} role="alert">
           <p>The study places did not load. {state.error.message}</p>

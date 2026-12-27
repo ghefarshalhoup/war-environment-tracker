@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { dateToDecimalYear, monthToDecimalYear, type TimelinePoint } from '../atlas/TrendChart'
 import definitions from '../atlas/variableDefinitions.json'
 import type { ElementId } from '../explorer/elements'
-import { hasDataFor, placeLabel, type ExtraSupport, type PlaceFeature, type VariableCatalog, type VariableEntry } from '../investigate/catalog'
+import { hasDataFor, placeLabel, placeLabelParts, type ExtraSupport, type PlaceFeature, type VariableCatalog, type VariableEntry } from '../investigate/catalog'
 import { endpointFor, readSeries, spanText, trendKey, type TrendResult, type VariableSeries } from '../investigate/series'
 import { usePayloads, type PayloadState } from '../investigate/usePayloads'
 import { rateLineFor, withGaps } from '../investigate/VariableCard'
@@ -90,7 +90,10 @@ export function GlassCards({ place, compare, catalog, trendIndex, extra, metrics
           {placeIds.map((id, i) => (
             <span key={id} className={styles.placeKey}>
               <span className={styles.swatch} style={{ background: PLACE_COLORS[i] }} aria-hidden="true" />
-              {placeLabel(id)}
+              <span>
+                {placeLabelParts(id)[0]}
+                <span className={styles.detail}>{placeLabelParts(id)[1]}</span>
+              </span>
             </span>
           ))}
         </p>
@@ -172,6 +175,8 @@ function GlassCard({ index, variable, reads, invasionDate, expanded, fill, chart
   const mainPoints = chartSeries[0]?.id === main.placeId ? chartSeries[0].points : []
   const rateLine = main.reading && mainPoints.length ? rateLineFor(mainPoints, main.trend, main.reading, scale) : null
   const span = main.series ? spanText(main.series, 'full_record') : null
+  const baseline = reads.find((r) => r.reading?.seasonalChange)?.reading?.seasonalBaseline ?? null
+  const stateText = (r: PlaceRead) => (r.state === 'none' ? 'No record' : r.state === 'error' ? 'Did not load' : 'Loading…')
 
   return (
     <article className={styles.card} data-flipped={flipped} data-fill={fill} style={{ animationDelay: `${index * 90}ms` }} data-testid={`card-${variable.metric_id}`}>
@@ -192,34 +197,51 @@ function GlassCard({ index, variable, reads, invasionDate, expanded, fill, chart
             <>
               <p className={styles.meta} data-testid="card-meta">
                 {unit}
-                {span ? `, ${reads.length > 1 ? `${placeLabel(main.placeId)} ` : ''}tested ${span}` : ''}
+                {span ? `, ${reads.length > 1 ? `${placeLabelParts(main.placeId)[0]} ` : ''}tested ${span}` : ''}
               </p>
-              <ul className={styles.verdicts} data-testid="card-verdicts">
-                {reads.map((r) => (
-                  <li key={r.placeId} data-verdict={r.reading?.verdict ?? 'none'}>
-                    <span className={styles.swatch} style={{ background: r.color }} aria-hidden="true" />
-                    <span className={styles.vPlace}>{placeLabel(r.placeId)}</span>
-                    <span className={styles.vText}>
-                      {r.reading ? (
-                        <>
-                          <span aria-hidden="true">{ICON[r.reading.verdict]}</span> {r.reading.badge}
-                        </>
-                      ) : r.state === 'none' ? (
-                        'No record'
-                      ) : r.state === 'error' ? (
-                        'Did not load'
-                      ) : (
-                        'Loading…'
-                      )}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              {/* The test and the 2022 change stay in separate columns: the first is a result, the second only describes one season. */}
+              <table className={styles.verdicts} data-testid="card-verdicts">
+                <thead>
+                  <tr>
+                    <th scope="col">Place</th>
+                    <th scope="col">Trend test</th>
+                    {baseline ? <th scope="col">Mar–Aug 2022 vs {baseline}</th> : null}
+                  </tr>
+                </thead>
+                <tbody>
+                  {reads.map((r) => (
+                    <tr key={r.placeId} data-verdict={r.reading?.verdict ?? 'none'}>
+                      <th scope="row">
+                        <span className={styles.swatch} style={{ background: r.color }} aria-hidden="true" />
+                        {placeLabelParts(r.placeId)[0]}
+                      </th>
+                      <td className={styles.vText}>
+                        {r.reading ? (
+                          <>
+                            <span aria-hidden="true">{ICON[r.reading.verdict]}</span> {r.reading.badge}
+                          </>
+                        ) : (
+                          stateText(r)
+                        )}
+                      </td>
+                      {baseline ? <td className={styles.vChange}>{(r.reading?.seasonalBaseline === baseline ? r.reading.seasonalChange : r.reading?.seasonalText) ?? '–'}</td> : null}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </>
           ) : main.reading ? (
-            <p className={styles.verdict} data-verdict={main.reading.verdict} data-testid="card-verdict">
-              <span aria-hidden="true">{ICON[main.reading.verdict]}</span> {main.reading.badge}
-            </p>
+            <>
+              <p className={styles.verdict} data-verdict={main.reading.verdict} data-testid="card-verdict">
+                <span aria-hidden="true">{ICON[main.reading.verdict]}</span> {main.reading.badge}
+              </p>
+              {main.reading.seasonalText ? (
+                <p className={styles.change} data-testid="card-change">
+                  Mar–Aug 2022: <strong>{main.reading.seasonalText}</strong>
+                  <span> (a description, not a test)</span>
+                </p>
+              ) : null}
+            </>
           ) : null}
           {main.state === 'loading' ? <p className={styles.note} role="status">Loading…</p> : null}
           {main.state === 'error' ? (
@@ -233,8 +255,11 @@ function GlassCard({ index, variable, reads, invasionDate, expanded, fill, chart
               series={chartSeries}
               rateLine={rateLine}
               rateDashed={main.reading?.verdict !== 'significant'}
+              rateLabel={`${reads.length > 1 ? `${placeLabelParts(main.placeId)[0]} trend` : 'trend'}, ${main.reading?.verdict === 'significant' ? 'significant' : 'not significant'}`}
               eventT={dateToDecimalYear(invasionDate)}
-              formatValue={(v) => `${fmt(v)} ${unit}`}
+              eventLabel="Invasion, 24 Feb 2022"
+              formatValue={(v) => fmt(v)}
+              unit={unit}
               ariaLabel={`${variable.label}, monthly. ${main.reading?.sentence ?? ''}`}
               height={chartHeight}
               fill={fill}
@@ -257,6 +282,7 @@ function GlassCard({ index, variable, reads, invasionDate, expanded, fill, chart
             {main.reading?.pText ? <div><dt>p-value</dt><dd>{main.reading.pText}</dd></div> : null}
             {main.reading?.pFdrText ? <div><dt>p, corrected for many tests</dt><dd>{main.reading.pFdrText}</dd></div> : null}
             {span ? <div><dt>Tested</dt><dd>{span}</dd></div> : null}
+            {main.reading?.seasonalText ? <div><dt>Mar–Aug 2022, not a test</dt><dd>{main.reading.seasonalText}</dd></div> : null}
           </dl>
           {main.reading && main.reading.verdict === 'not_assessed' ? <p className={styles.def}>{main.reading.sentence}</p> : null}
           {reads.length > 1 ? (

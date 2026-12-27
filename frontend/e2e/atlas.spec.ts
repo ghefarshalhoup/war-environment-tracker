@@ -254,9 +254,9 @@ test('Show me around: a tour of the current controls, without changing anything,
   await expect(page.getByTestId('card-no2_mean_molec_cm2')).toBeVisible()
 })
 
-test('the tile-map explorer is still the default screen', async ({ page }) => {
+test('the first tile-map version keeps its own address', async ({ page }) => {
   await page.route(/tile\.openstreetmap\.org|arcgisonline\.com/, (route) => route.fulfill({ status: 204 }))
-  await page.goto('/')
+  await page.goto('/#/map')
   await expect(page.getByTestId('ukraine-map')).toBeVisible()
   await expect(page.getByTestId('atlas-page')).toHaveCount(0)
 })

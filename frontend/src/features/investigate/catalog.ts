@@ -39,8 +39,12 @@ export interface VariableCatalog {
   study_regions: { features: PlaceFeature[] }
 }
 
+/** The API writes plain "NO2"; the page writes it as chemists do. Dataset names such as OMNO2d keep their spelling. */
+export const withSubscripts = (text: string) => text.replace(/\bNO2\b/g, 'NO₂')
+
 export async function fetchVariableCatalog(signal?: AbortSignal): Promise<VariableCatalog> {
-  return getJson<VariableCatalog>('/api/variables', { signal })
+  const catalog = await getJson<VariableCatalog>('/api/variables', { signal })
+  return { ...catalog, variables: catalog.variables.map((v) => ({ ...v, label: withSubscripts(v.label), short_label: withSubscripts(v.short_label) })) }
 }
 
 /** Short names for the study boxes. The box itself (and its true size) always comes from the API. */
@@ -56,6 +60,13 @@ export const PLACE_LABELS: Record<string, string> = {
   kharkiv_city: 'Kharkiv city',
 }
 export const placeLabel = (id: string) => PLACE_LABELS[id] ?? id
+
+/** "East front (Donbas–Kharkiv)" → ["East front", " (Donbas–Kharkiv)"], "Kraków, Poland" → ["Kraków", ", Poland"]: a small screen shows the first part only. */
+export function placeLabelParts(id: string): [name: string, detail: string] {
+  const label = placeLabel(id)
+  const cut = label.search(/ \(|, /)
+  return cut < 0 ? [label, ''] : [label.slice(0, cut), label.slice(cut)]
+}
 
 /** Monthly NO₂ for the study boxes beyond Kyiv (`/api/air/no2`), plus places that only exist there. */
 export interface No2Regional {

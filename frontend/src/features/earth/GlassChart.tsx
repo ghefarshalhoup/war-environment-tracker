@@ -14,8 +14,12 @@ interface Props {
   /** Trend line for the first series only. */
   rateLine: RateLine | null
   rateDashed: boolean
+  /** Names the trend line under the chart: "trend, not significant". */
+  rateLabel: string
   eventT: number
+  eventLabel: string
   formatValue: (v: number) => string
+  unit: string
   ariaLabel: string
   /** Fixed plot height in pixels. Ignored when `fill` is set. */
   height?: number
@@ -25,8 +29,8 @@ interface Props {
   large?: boolean
 }
 
-const PAD_SMALL = { top: 10, right: 10, bottom: 20, left: 34 }
-const PAD_LARGE = { top: 12, right: 12, bottom: 24, left: 42 }
+const PAD_SMALL = { top: 18, right: 10, bottom: 20, left: 34 }
+const PAD_LARGE = { top: 22, right: 12, bottom: 24, left: 42 }
 const MIN_SPAN_YEARS = 0.5
 const MIN_FILL_HEIGHT = 120
 
@@ -50,7 +54,7 @@ function niceTicks(lo: number, hi: number, count: number): number[] {
  * double-click or press "Full record" to go back. Zooming only changes the view: the trend test always uses the full record.
  * Hollow points mark months observed on fewer than half the days.
  */
-export function GlassChart({ series, rateLine, rateDashed, eventT, formatValue, ariaLabel, height = 150, fill = false, large = false }: Props) {
+export function GlassChart({ series, rateLine, rateDashed, rateLabel, eventT, eventLabel, formatValue, unit, ariaLabel, height = 150, fill = false, large = false }: Props) {
   const plot = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 320, h: height })
   const all = useMemo(() => series.flatMap((s) => s.points.filter((p) => p.value !== null)), [series])
@@ -194,6 +198,12 @@ export function GlassChart({ series, rateLine, rateDashed, eventT, formatValue, 
               {xLabel(t)}
             </text>
           ))}
+          {eventT >= x0 && eventT <= x1 ? (
+            // Above the plot, on the side with more room, so the name never sits on a line.
+            <text x={sx(eventT)} y={PAD.top - 6} className={styles.eventLabel} textAnchor={sx(eventT) > PAD.left + innerW / 2 ? 'end' : 'start'}>
+              {eventLabel}
+            </text>
+          ) : null}
           <g clipPath={`url(#${clipId})`}>
             {eventT >= x0 && eventT <= x1 ? <line x1={sx(eventT)} x2={sx(eventT)} y1={PAD.top} y2={PAD.top + innerH} className={styles.event} /> : null}
             {[...series].reverse().map((s) => (
@@ -217,8 +227,15 @@ export function GlassChart({ series, rateLine, rateDashed, eventT, formatValue, 
           </g>
         </svg>
         {readout ? (
-          <div className={styles.tip} style={{ left: Math.min(Math.max(sx(readout.t) + 12, 0), width - 168) }} role="status">
-            <p className={styles.tipMonth}>{monthName(readout.month)}</p>
+          // On the side away from the edge, so it never covers the months being read.
+          <div
+            className={styles.tip}
+            style={sx(readout.t) > PAD.left + innerW / 2 ? { right: width - sx(readout.t) + 12 } : { left: sx(readout.t) + 12 }}
+            role="status"
+          >
+            <p className={styles.tipMonth}>
+              {monthName(readout.month)} <span>{unit}</span>
+            </p>
             {readout.rows.map(({ s, p }) => (
               <p key={s.id} className={styles.tipRow}>
                 <span className={styles.tipKey} style={{ background: s.color }} aria-hidden="true" />
@@ -233,13 +250,18 @@ export function GlassChart({ series, rateLine, rateDashed, eventT, formatValue, 
         ) : null}
       </div>
       <div className={styles.zoomBar}>
-        {hasLow ? (
-          <span className={styles.hint}>
-            <span className={styles.lowKey} aria-hidden="true" /> under half the days observed
-          </span>
-        ) : (
-          <span />
-        )}
+        <span className={styles.keys}>
+          {rateLine ? (
+            <span className={styles.hint} data-testid="trend-key">
+              <span className={styles.rateKey} data-dashed={rateDashed} aria-hidden="true" /> {rateLabel}
+            </span>
+          ) : null}
+          {hasLow ? (
+            <span className={styles.hint}>
+              <span className={styles.lowKey} aria-hidden="true" /> under half the days observed
+            </span>
+          ) : null}
+        </span>
         {zoomed ? (
           <button type="button" className={styles.reset} onClick={() => setDomain(null)} data-testid="zoom-reset">
             Full record
