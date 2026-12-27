@@ -31,6 +31,8 @@ const IDLE_BEFORE_SPIN_MS = 5000
 const NARROW = 860
 /** Height of the navigation bar, kept clear when framing a place. It wraps to more lines on a phone. */
 const navSpace = (map: MapLibreMap) => Math.round(map.getContainer().closest('main')?.querySelector('nav')?.getBoundingClientRect().height ?? 60)
+/** The imagery holds about 500 m per pixel, so a city box is framed with its surroundings rather than blown up. */
+const PLACE_MAX_ZOOM = 7.8
 const LAYERS_FOR_CASE = ['river-line', 'ukraine-glow', 'ukraine-line', 'boxes-fill', 'boxes-line']
 
 const prefersReducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -237,7 +239,7 @@ export function EarthMap({ view, places, placeId, insets, onOpenCase, onSelectPl
         [w, s],
         [e, n],
       ],
-      { padding: { left: pad.left + edge, right: edge, top: NAV_SPACE + edge, bottom: pad.bottom + edge }, maxZoom: 8.3 },
+      { padding: { left: pad.left + edge, right: edge, top: NAV_SPACE + edge, bottom: pad.bottom + edge }, maxZoom: PLACE_MAX_ZOOM },
     )
     if (camera?.zoom === undefined) return
     go({ center: [(w + e) / 2, (s + n) / 2], zoom: camera.zoom }, place ? 2200 : 3200, { ...pad, top: NAV_SPACE })
