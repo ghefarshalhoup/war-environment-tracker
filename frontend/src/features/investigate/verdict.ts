@@ -39,6 +39,9 @@ export interface CardReading {
   caveats: string[]
   /** "2022 (Mar–Aug) vs 2015–2019: −28.0%", or null. */
   seasonalText: string | null
+  /** The same change without its baseline, for a table column that names the baseline once: "−28.0%". */
+  seasonalChange: string | null
+  seasonalBaseline: string | null
   /** Why the percent is not shown, when it is not. */
   seasonalNote: string | null
 }
@@ -72,10 +75,10 @@ export function readCard(variable: VariableEntry, series: VariableSeries, result
         : `The estimate points ${way}, but the trend is not statistically significant.`
 
   const s = series.seasonal
-  let seasonalText: string | null = null
+  let seasonalChange: string | null = null
   if (s) {
-    if (s.pct !== null) seasonalText = `${s.pct > 0 ? '+' : s.pct < 0 ? MINUS : ''}${Math.abs(s.pct).toFixed(1)}%`
-    else if (s.absDiff !== null) seasonalText = `${fmt(s.absDiff / scale, true)} ${unit}`
+    if (s.pct !== null) seasonalChange = `${s.pct > 0 ? '+' : s.pct < 0 ? MINUS : ''}${Math.abs(s.pct).toFixed(1)}%`
+    else if (s.absDiff !== null) seasonalChange = `${fmt(s.absDiff / scale, true)} ${unit}`
   }
 
   return {
@@ -91,7 +94,9 @@ export function readCard(variable: VariableEntry, series: VariableSeries, result
     method: assessed ? result.method : null,
     nMonths: assessed ? result.n_months : null,
     caveats: result?.caveats ?? [],
-    seasonalText: seasonalText === null || !s ? null : `${seasonalText} vs ${s.baselineLabel}`,
+    seasonalText: seasonalChange === null || !s ? null : `${seasonalChange} vs ${s.baselineLabel}`,
+    seasonalChange,
+    seasonalBaseline: s?.baselineLabel ?? null,
     seasonalNote: s && s.pct === null && s.absDiff !== null ? 'Shown as a difference, not a percent.' : null,
   }
 }

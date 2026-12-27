@@ -1,17 +1,43 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { AtlasPage } from './features/atlas/AtlasPage'
 import { ExplorerPage } from './features/explorer/AirExplorer'
 
-const isAtlasRoute = () => window.location.hash.replace(/\/+$/, '') === '#/atlas'
+/** The Earth view brings its own map engine, so it loads only when its address is opened. */
+const EarthPage = lazy(() => import('./features/earth/EarthPage'))
 
-/** `#/atlas` opens the illustrated-atlas preview; every other address keeps the tile-map explorer. */
+type Route = 'atlas' | 'earth' | 'explorer'
+
+const currentRoute = (): Route => {
+  const hash = window.location.hash.replace(/\/+$/, '')
+  return hash === '#/atlas' ? 'atlas' : hash === '#/map' ? 'explorer' : 'earth'
+}
+
+/** The globe is the front page (`#/earth` also opens it). `#/atlas` opens the illustrated atlas, `#/map` the first tile-map version. */
 export function App() {
-  const [atlas, setAtlas] = useState(isAtlasRoute)
+  const [route, setRoute] = useState(currentRoute)
   useEffect(() => {
-    const onChange = () => setAtlas(isAtlasRoute())
+    const onChange = () => setRoute(currentRoute())
     window.addEventListener('hashchange', onChange)
     return () => window.removeEventListener('hashchange', onChange)
   }, [])
-  return <ErrorBoundary>{atlas ? <AtlasPage /> : <ExplorerPage />}</ErrorBoundary>
+  return (
+    <ErrorBoundary>
+      {route === 'earth' ? (
+        <Suspense
+          fallback={
+            <div role="status" style={{ position: 'fixed', inset: 0, display: 'grid', placeItems: 'center', background: '#020308', color: 'rgba(220, 230, 250, 0.7)', fontSize: 14 }}>
+              Loading the Earth…
+            </div>
+          }
+        >
+          <EarthPage />
+        </Suspense>
+      ) : route === 'atlas' ? (
+        <AtlasPage />
+      ) : (
+        <ExplorerPage />
+      )}
+    </ErrorBoundary>
+  )
 }

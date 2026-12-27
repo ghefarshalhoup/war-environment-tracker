@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the static site and publish it to the gh-pages branch (GitHub Pages).
 #   bash scripts/deploy_pages.sh
-# Site: https://ghefarshalhoup.github.io/war-environment-tracker/#/atlas
+# Site: https://ghefarshalhoup.github.io/war-environment-tracker/ (the globe; the illustrated atlas is at #/atlas)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT/frontend"
