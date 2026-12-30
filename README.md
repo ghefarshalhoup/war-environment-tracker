@@ -84,7 +84,7 @@ Nothing is calculated in the browser, so every number on screen can be traced to
 
 ## Use of AI
 
-Claude wrote most of the frontend, and parts of the backend, analysis, tests and documentation. Codex and ChatGPT were used for review and audits. Commits written with Claude say so.
+Claude assisted with the frontend, backend, analysis, tests and documentation. Codex and ChatGPT were used for review and audits. Commits written with Claude say so.
 
 The painted map in the illustrated atlas is AI-generated and marked as such in the app. It is fitted to the true border, and every place is drawn from real coordinates ([how](docs/base-map.md)). All charts come from the result files.
 
